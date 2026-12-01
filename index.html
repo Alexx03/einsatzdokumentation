@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Einsatzdokumentation</title>
 <meta name="theme-color" content="#c62828">
 <link rel="manifest" href="manifest.json">
@@ -23,6 +23,9 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+/* iPad: keine automatische Schriftvergrößerung, kein Doppeltipp-Zoom, kein seitliches Verrutschen */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+body{overflow-x:clip} /* „clip“ statt „hidden“, sonst bleibt die Kopfzeile nicht oben stehen */
 html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 header{position:sticky;top:0;z-index:10;background:var(--accent);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
 header h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -157,7 +160,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
     <div class="grid">
       <div><label>Einsatzführer/in</label><div class="picker" id="pickFuehrer"></div></div>
       <div><label>Weitere Helfer/innen</label><div class="picker" id="pickHelfer"></div></div>
-      <div><label>Fahrzeug</label><input data-k="team.fahrzeug" placeholder="z. B. HvO-PKW / Privat-PKW"></div>
+      <div><label>Fahrzeug</label><div class="picker" id="pickFahrzeug"></div></div>
     </div>
     <div style="margin-top:12px"><label>Sonstige (nicht in der Liste, z. B. Ersthelfer vor Ort)</label><input data-k="team.weitere"></div>
   </div>
@@ -511,6 +514,13 @@ const pickStichwort = makePicker(document.getElementById('pickStichwort'), {
   get: () => doc.einsatz.stichwort || '',
   set: v => { doc.einsatz.stichwort = v; save(); }
 });
+const FAHRZEUGE = ['Florian Untersteinbach 79/1', 'Privat-PKW'];
+const pickFahrzeug = makePicker(document.getElementById('pickFahrzeug'), {
+  placeholder: '– auswählen –', allowCustom: true,
+  items: () => { const cur = doc.team.fahrzeug; return cur && !FAHRZEUGE.includes(cur) ? [...FAHRZEUGE, cur] : FAHRZEUGE; },
+  get: () => doc.team.fahrzeug || '',
+  set: v => { doc.team.fahrzeug = v; save(); }
+});
 const pickFuehrer = makePicker(document.getElementById('pickFuehrer'), {
   placeholder: '– auswählen –', empty: 'Keine Treffer. Helfer im Admin-Bereich 🔒 pflegen.',
   items: () => { const cur = doc.team.fuehrer; const l = helperList(); return cur && !l.includes(cur) ? [cur, ...l] : l; },
@@ -532,7 +542,7 @@ const simplePickers = [...document.querySelectorAll('select[data-k]')].map(s => 
     get: () => getPath(doc, key) || '', set: v => { setPath(doc, key, v); save(); }
   });
 });
-function renderHelfer(){ [pickStichwort, pickFuehrer, pickHelfer, ...simplePickers].forEach(p => p.refresh()); }
+function renderHelfer(){ [pickStichwort, pickFahrzeug, pickFuehrer, pickHelfer, ...simplePickers].forEach(p => p.refresh()); }
 
 function bindForm(){
   renderHelfer();
