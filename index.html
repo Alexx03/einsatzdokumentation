@@ -38,6 +38,10 @@ section.tab{display:none} section.tab.active{display:block}
 label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px;font-weight:600}
 input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:48px}
 textarea{min-height:100px;resize:vertical}
+/* iPad/Safari: Datums- und Zeitfelder haben eine feste Mindestbreite und ragen sonst ins Nachbarfeld */
+.grid > *, .timefield > *{min-width:0}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block}
+input::-webkit-date-and-time-value{text-align:left}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 .timefield{display:flex;gap:6px}
 .timefield input{flex:1}
