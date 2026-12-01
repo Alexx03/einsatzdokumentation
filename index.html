@@ -389,7 +389,7 @@ function save(){ LS.set('hvo.current', doc); }
 function getPath(o, p){ return p.split('.').reduce((a,k)=> a == null ? undefined : a[k], o); }
 function setPath(o, p, v){ const ks = p.split('.'); let a = o; ks.slice(0,-1).forEach(k=>{ if(typeof a[k] !== 'object' || a[k] === null) a[k] = {}; a = a[k]; }); a[ks.at(-1)] = v; }
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 3200); }
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), Math.max(3200, msg.length * 70)); }
 
 /* ---------- Tabs ---------- */
 document.getElementById('tabs').addEventListener('click', async e => {
@@ -682,8 +682,14 @@ function payload(d){
 async function sendOne(p){
   if(!settings.url) throw new Error('Keine Apps-Script-URL eingestellt');
   // text/plain vermeidet den CORS-Preflight, den Apps Script nicht beantwortet
-  const r = await fetch(settings.url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(p), redirect:'follow' });
-  const j = await r.json();
+  if(!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/.test(settings.url))
+    throw new Error('URL stimmt nicht – sie muss mit https://script.google.com/macros/s/ beginnen und auf /exec enden');
+  let r;
+  try{ r = await fetch(settings.url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(p), redirect:'follow' }); }
+  catch(e){ throw new Error(navigator.onLine ? 'Script nicht erreichbar – Bereitstellung prüfen: Web-App, Zugriff „Jeder“' : 'Kein Internet'); }
+  let j;
+  try{ j = await r.json(); }
+  catch(e){ throw new Error('Script antwortet nicht richtig – Zugriff muss „Jeder“ sein (nicht „Jeder mit Google-Konto“)'); }
   if(!j.ok) throw new Error(j.error || 'Serverfehler');
   return j;
 }
@@ -809,7 +815,7 @@ function applySettings(){
   document.getElementById('unitTitle').textContent = (settings.unit ? settings.unit + ' · ' : '') + 'Einsatzdokumentation';
 }
 document.getElementById('saveSettings').onclick = () => {
-  settings = { ...settings, unit: setUnit.value.trim(), url: setUrl.value.trim(), secret: setSecret.value.trim() };
+  settings = { ...settings, unit: setUnit.value.trim(), url: setUrl.value.trim().replace(/\s+/g, ''), secret: setSecret.value.trim() };
   LS.set('hvo.settings', settings); applySettings(); toast('Gespeichert'); flushQueue();
 };
 document.getElementById('saveHelfer').onclick = () => {
