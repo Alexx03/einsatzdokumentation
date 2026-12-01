@@ -387,6 +387,7 @@ if(LS.get('hvo.matVersion', 1) < MAT_VERSION){
 }
 let queue = LS.get('hvo.queue', []);          // Berichte, die noch gesendet werden müssen
 let archive = LS.get('hvo.archive', []);
+const DEFAULT_FAHRZEUG = 'Florian Untersteinbach 79/1'; // bei jedem neuen Einsatz vorausgewählt
 let doc = LS.get('hvo.current', null) || newDoc();
 
 function uid(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8); }
@@ -395,7 +396,7 @@ function today(){ // lokales Datum (toISOString wäre UTC → nachts bis 1/2 Uhr
 function nowTime(){ const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
 function newDoc(){
   return { id: uid(), created: new Date().toISOString(),
-    einsatz:{datum: today()}, zeiten:{}, team:{}, patient:{befund:[], massnahmen:[]},
+    einsatz:{datum: today()}, zeiten:{}, team:{fahrzeug: DEFAULT_FAHRZEUG}, patient:{befund:[], massnahmen:[]},
     vitals:[], material:{}, uebergabe:{}, signature:'' };
 }
 function save(){ LS.set('hvo.current', doc); }
@@ -901,13 +902,15 @@ document.getElementById('testSend').onclick = async () => {
 function isEmptyDoc(d){
   const e = d.einsatz || {}, p = d.patient || {}, t = d.team || {}, u = d.uebergabe || {};
   const filled = o => Object.values(o || {}).some(x => Array.isArray(x) ? x.length : (x !== '' && x != null));
-  return !e.nr && !e.stichwort && !e.strasse && !e.ort && !e.alarmiert && !filled(d.zeiten) && !filled(t) && !filled(u)
+  const tOhneStandard = { ...t, fahrzeug: t.fahrzeug === DEFAULT_FAHRZEUG ? '' : t.fahrzeug }; // vorausgewähltes Fahrzeug zählt nicht als „ausgefüllt“
+  return !e.nr && !e.stichwort && !e.strasse && !e.ort && !e.alarmiert && !filled(d.zeiten) && !filled(tOhneStandard) && !filled(u)
     && !filled(p) && !Object.keys(d.material || {}).length && !d.signature
     && !(d.vitals || []).some(v => VF.some(f => v[f]));
 }
 function checkDraftDate(){
   const heute = today();
   if(isEmptyDoc(doc)){
+    if(!doc.team.fahrzeug){ doc.team.fahrzeug = DEFAULT_FAHRZEUG; save(); bindForm(); } // auch für schon angelegte leere Entwürfe
     if(doc.einsatz.datum !== heute){ doc.einsatz.datum = heute; doc.created = new Date().toISOString(); save(); bindForm(); }
     document.getElementById('oldDraft').hidden = true;
     return;
