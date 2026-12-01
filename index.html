@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Einsatzdokumentation</title>
+<meta name="theme-color" content="#c62828">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Einsatzdoku">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#f3f4f6; --card:#fff; --text:#111827; --muted:#6b7280; --line:#e5e7eb;
+  --accent:#c62828; --accent-2:#fde8e8; --ok:#15803d; --ok-2:#dcfce7; --warn:#b45309; --warn-2:#fef3c7;
+  --input:#fff;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1115; --card:#1a1d24; --text:#f3f4f6; --muted:#9ca3af; --line:#2c313a;
+    --accent:#ef5350; --accent-2:#3a1d1f; --ok:#4ade80; --ok-2:#14321f; --warn:#fbbf24; --warn-2:#3a2e10; --input:#11141a; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:10;background:var(--accent);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+header h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#netState{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.2)}
+#queueBadge{font-size:13px;padding:4px 10px;border-radius:99px;background:#fff;color:#c62828;font-weight:700;display:none;border:0}
+nav{position:sticky;top:calc(48px + env(safe-area-inset-top));z-index:9;display:flex;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{flex:1;min-width:110px;border:0;background:none;color:var(--muted);padding:14px 8px;font-size:16px;font-weight:600;border-bottom:3px solid transparent}
+nav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+main{max-width:1000px;margin:0 auto;padding:16px 16px 120px}
+section.tab{display:none} section.tab.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px;font-weight:600}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:48px}
+textarea{min-height:100px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.timefield{display:flex;gap:6px}
+.timefield input{flex:1}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:12px 16px;min-height:48px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.small{min-height:40px;padding:8px 12px;font-size:15px}
+.btn:active{transform:scale(.97)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-block;padding:11px 14px;border:1px solid var(--line);border-radius:99px;background:var(--input);font-size:15px;user-select:none}
+.chip input:checked + span{background:var(--accent-2);border-color:var(--accent);color:var(--accent);font-weight:700}
+.picker{position:relative}
+.picker-btn{width:100%;min-height:48px;display:flex;align-items:center;gap:8px;justify-content:space-between;text-align:left;font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.picker-val{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph{color:var(--muted)}
+.picker-pop{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px;scroll-margin-bottom:90px}
+.picker-pop[hidden]{display:none}
+.picker-search{min-height:44px;margin-bottom:6px}
+.picker-list{max-height:60vh;overflow-y:auto}
+.picker-pop.wide .picker-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 6px;align-content:start}
+.picker-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--text);background:none;border:0;border-radius:8px;padding:12px 10px;min-height:48px;cursor:pointer}
+.picker-opt:hover{background:var(--bg)}
+.picker-opt.on{background:var(--accent-2);color:var(--accent);font-weight:700}
+.picker-opt .tick{width:18px;text-align:center}
+.picker-done{width:100%;margin-top:6px}
+.vital{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.vital-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.vital-head .timefield{flex:1;max-width:260px}
+.vital-head [data-vdel]{margin-left:auto}
+.vital-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:600px){.vital-grid{grid-template-columns:repeat(2,1fr)}}
+.grid.wide{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.scroll-x{overflow-x:auto}
+.mat-cat{font-size:14px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px}
+.mat{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mat .name{flex:1}
+.mat .name small{display:block;color:var(--muted);font-size:13px}
+.mat .name small.low{color:var(--warn);font-weight:700}
+.mat.used .name{font-weight:700}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper button{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);font-size:26px;font-weight:700}
+.stepper .plus{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepper output{min-width:40px;text-align:center;font-size:20px;font-weight:700}
+#sig{width:100%;height:180px;border:1px dashed var(--muted);border-radius:10px;background:#fff;touch-action:none}
+.summary{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;background:var(--bg);border-radius:10px;padding:12px;max-height:420px;overflow:auto}
+.note{padding:12px 14px;border-radius:10px;font-size:15px;margin-bottom:12px}
+.note.warn{background:var(--warn-2);color:var(--warn)}
+.note.ok{background:var(--ok-2);color:var(--ok)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:flex-end;z-index:9}
+.archive-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tag{font-size:12px;padding:3px 8px;border-radius:99px;font-weight:700}
+.tag.sent{background:var(--ok-2);color:var(--ok)} .tag.queued{background:var(--warn-2);color:var(--warn)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media print{header,nav,.bar,.noprint{display:none!important} section.tab{display:none!important} #printArea{display:block!important}}
+#printArea{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="unitTitle">Einsatzdokumentation</h1>
+  <button id="queueBadge" title="Nicht gesendete Berichte erneut senden"></button>
+  <span id="netState">online</span>
+</header>
+<nav id="tabs">
+  <button data-tab="einsatz" class="active">Einsatz</button>
+  <button data-tab="patient">Patient</button>
+  <button data-tab="material">Material</button>
+  <button data-tab="abschluss">Abschluss</button>
+  <button data-tab="archiv">Archiv</button>
+  <button data-tab="setup" title="Einstellungen (Admin)">🔒</button>
+</nav>
+
+<main>
+<!-- ============ EINSATZ ============ -->
+<section class="tab active" id="tab-einsatz">
+  <div class="card">
+    <h2>Einsatzdaten</h2>
+    <div class="grid">
+      <div><label>Einsatznummer (Leitstelle)</label><input data-k="einsatz.nr" inputmode="numeric"></div>
+      <div><label>Datum</label><input data-k="einsatz.datum" type="date"></div>
+      <div><label>Einsatzstichwort</label>
+        <div class="picker" id="pickStichwort"></div></div>
+      <div><label>Alarmiert durch</label>
+        <select data-k="einsatz.alarmiert"><option></option><option>Leitstelle (Pager)</option><option>Leitstelle (App)</option><option>Telefon</option><option>Direkt angesprochen</option></select></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label>Straße / Hausnummer</label><input data-k="einsatz.strasse"></div>
+      <div><label>Ort</label><input data-k="einsatz.ort"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Zeiten</h2>
+    <div class="grid wide">
+      <div><label>Alarmierung</label><div class="timefield"><input type="time" data-k="zeiten.alarm"><button class="btn small" data-now="zeiten.alarm">Jetzt</button></div></div>
+      <div><label>Ausgerückt</label><div class="timefield"><input type="time" data-k="zeiten.ab"><button class="btn small" data-now="zeiten.ab">Jetzt</button></div></div>
+      <div><label>Am Einsatzort</label><div class="timefield"><input type="time" data-k="zeiten.an"><button class="btn small" data-now="zeiten.an">Jetzt</button></div></div>
+      <div><label>RTW eingetroffen</label><div class="timefield"><input type="time" data-k="zeiten.rtw"><button class="btn small" data-now="zeiten.rtw">Jetzt</button></div></div>
+      <div><label>NEF eingetroffen</label><div class="timefield"><input type="time" data-k="zeiten.nef"><button class="btn small" data-now="zeiten.nef">Jetzt</button></div></div>
+      <div><label>Einsatzende</label><div class="timefield"><input type="time" data-k="zeiten.ende"><button class="btn small" data-now="zeiten.ende">Jetzt</button></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Team</h2>
+    <div class="grid">
+      <div><label>Einsatzführer/in</label><div class="picker" id="pickFuehrer"></div></div>
+      <div><label>Weitere Helfer/innen</label><div class="picker" id="pickHelfer"></div></div>
+      <div><label>Fahrzeug</label><input data-k="team.fahrzeug" placeholder="z. B. HvO-PKW / Privat-PKW"></div>
+    </div>
+    <div style="margin-top:12px"><label>Sonstige (nicht in der Liste, z. B. Ersthelfer vor Ort)</label><input data-k="team.weitere"></div>
+  </div>
+</section>
+
+<!-- ============ PATIENT ============ -->
+<section class="tab" id="tab-patient">
+  <div class="card">
+    <h2>Patient/in</h2>
+    <div class="grid">
+      <div><label>Alter (ca.)</label><input data-k="patient.alter" inputmode="numeric"></div>
+      <div><label>Geschlecht</label><select data-k="patient.geschlecht"><option></option><option>männlich</option><option>weiblich</option><option>divers</option><option>unbekannt</option></select></div>
+      <div><label>Bewusstsein</label><select data-k="patient.bewusstsein"><option></option><option>wach, orientiert</option><option>wach, desorientiert</option><option>reagiert auf Ansprache</option><option>reagiert auf Schmerz</option><option>bewusstlos</option></select></div>
+    </div>
+    <p class="note warn" style="margin:12px 0 0">Datenschutz: Keine Namen oder Geburtsdaten eintragen. Der Bericht wird per E-Mail versendet.</p>
+  </div>
+  <div class="card">
+    <h2>Erstbefund (ABCDE)</h2>
+    <div class="chips" data-group="patient.befund">
+      <label class="chip"><input type="checkbox" value="Atemweg frei"><span>Atemweg frei</span></label>
+      <label class="chip"><input type="checkbox" value="Atemweg verlegt"><span>Atemweg verlegt</span></label>
+      <label class="chip"><input type="checkbox" value="Atemnot"><span>Atemnot</span></label>
+      <label class="chip"><input type="checkbox" value="Keine normale Atmung"><span>Keine normale Atmung</span></label>
+      <label class="chip"><input type="checkbox" value="Zyanose"><span>Zyanose</span></label>
+      <label class="chip"><input type="checkbox" value="Kaltschweißig/blass"><span>Kaltschweißig/blass</span></label>
+      <label class="chip"><input type="checkbox" value="Starke Blutung"><span>Starke Blutung</span></label>
+      <label class="chip"><input type="checkbox" value="Brustschmerz"><span>Brustschmerz</span></label>
+      <label class="chip"><input type="checkbox" value="Neurologisches Defizit (BE-FAST)"><span>BE-FAST positiv</span></label>
+      <label class="chip"><input type="checkbox" value="Krampfanfall"><span>Krampfanfall</span></label>
+      <label class="chip"><input type="checkbox" value="Pupillen auffällig"><span>Pupillen auffällig</span></label>
+      <label class="chip"><input type="checkbox" value="Unterkühlung"><span>Unterkühlung</span></label>
+      <label class="chip"><input type="checkbox" value="Verletzungen"><span>Verletzungen</span></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Vitalwerte</h2>
+    <div id="vitalsBody"></div>
+    <button class="btn small" id="addVital" style="margin-top:8px">+ Messung</button>
+  </div>
+  <div class="card">
+    <h2>Maßnahmen</h2>
+    <div class="chips" data-group="patient.massnahmen">
+      <label class="chip"><input type="checkbox" value="Betreuung / Beruhigung"><span>Betreuung</span></label>
+      <label class="chip"><input type="checkbox" value="Stabile Seitenlage"><span>Stabile Seitenlage</span></label>
+      <label class="chip"><input type="checkbox" value="Oberkörperhochlagerung"><span>OK-Hochlagerung</span></label>
+      <label class="chip"><input type="checkbox" value="Schocklage"><span>Schocklage</span></label>
+      <label class="chip"><input type="checkbox" value="Sauerstoffgabe"><span>Sauerstoffgabe</span></label>
+      <label class="chip"><input type="checkbox" value="Blutdruckmessung"><span>Blutdruckmessung</span></label>
+      <label class="chip"><input type="checkbox" value="BZ-Messung"><span>BZ-Messung</span></label>
+      <label class="chip"><input type="checkbox" value="Wundversorgung"><span>Wundversorgung</span></label>
+      <label class="chip"><input type="checkbox" value="Blutstillung / Druckverband"><span>Blutstillung</span></label>
+      <label class="chip"><input type="checkbox" value="Immobilisation"><span>Immobilisation</span></label>
+      <label class="chip"><input type="checkbox" value="Wärmeerhalt"><span>Wärmeerhalt</span></label>
+      <label class="chip"><input type="checkbox" value="Kühlung"><span>Kühlung</span></label>
+      <label class="chip"><input type="checkbox" value="Herzdruckmassage"><span>Herzdruckmassage</span></label>
+      <label class="chip"><input type="checkbox" value="Beatmung"><span>Beatmung</span></label>
+      <label class="chip"><input type="checkbox" value="AED angeschlossen"><span>AED</span></label>
+      <label class="chip"><input type="checkbox" value="Einweisung RD"><span>Einweisung RD</span></label>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label>AED-Schocks (Anzahl)</label><input data-k="patient.schocks" inputmode="numeric"></div>
+      <div><label>O₂ l/min</label><input data-k="patient.o2" inputmode="decimal"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Verlauf / Bemerkungen</h2>
+    <textarea data-k="patient.notizen" placeholder="Situation bei Eintreffen, Verlauf, Besonderheiten …"></textarea>
+  </div>
+</section>
+
+<!-- ============ MATERIAL ============ -->
+<section class="tab" id="tab-material">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Verbrauchtes Material</h2>
+      <input id="matSearch" placeholder="Suchen …" style="max-width:260px">
+    </div>
+    <div id="matList"></div>
+  </div>
+</section>
+
+<!-- ============ ABSCHLUSS ============ -->
+<section class="tab" id="tab-abschluss">
+  <div class="card">
+    <h2>Übergabe</h2>
+    <div class="grid">
+      <div><label>Übergeben an</label><select data-k="uebergabe.an"><option></option><option>RTW</option><option>RTW + NEF</option><option>KTW</option><option>Hausarzt</option><option>Kein Transport / vor Ort verblieben</option><option>Einsatzabbruch</option><option>Patient verweigert</option><option>Verstorben</option></select></div>
+      <div><label>Rufname RTW/NEF</label><input data-k="uebergabe.rufname"></div>
+      <div><label>Zielklinik (falls bekannt)</label><input data-k="uebergabe.klinik"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Unterschrift Einsatzführer/in</h2>
+    <canvas id="sig"></canvas>
+    <div class="row" style="margin-top:8px"><button class="btn small" id="sigClear">Löschen</button></div>
+  </div>
+  <div class="card">
+    <h2>Vorschau</h2>
+    <div id="checks"></div>
+    <div class="summary" id="summary"></div>
+  </div>
+</section>
+
+<!-- ============ ARCHIV ============ -->
+<section class="tab" id="tab-archiv">
+  <div class="card">
+    <h2>Letzte Einsätze auf diesem Gerät</h2>
+    <div id="archiveList"></div>
+  </div>
+</section>
+
+<!-- ============ SETUP ============ -->
+<section class="tab" id="tab-setup">
+  <div class="card">
+    <h2>Einstellungen</h2>
+    <div class="grid">
+      <div><label>Name der Gruppe</label><input id="setUnit" placeholder="HvO Musterdorf"></div>
+      <div><label>Apps-Script-URL (endet auf /exec)</label><input id="setUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
+      <div><label>Geheimer Schlüssel</label><input id="setSecret" placeholder="wie im Apps Script"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="saveSettings">Speichern</button>
+      <button class="btn" id="loadMat">Material &amp; Helfer aus Tabelle laden</button>
+      <button class="btn" id="testSend">Testsendung</button>
+      <button class="btn" id="changePin">Admin-PIN ändern</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Aktive Helfer/innen</h2>
+    <p style="margin-top:0;color:var(--muted);font-size:15px">Eine Person pro Zeile. Erscheinen im Einsatz-Tab zur Auswahl. Wird die Liste aus der Google-Tabelle geladen, wird sie hier überschrieben.</p>
+    <textarea id="setHelfer" style="min-height:200px" placeholder="Max Mustermann&#10;Erika Musterfrau"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="saveHelfer">Helferliste übernehmen</button></div>
+  </div>
+  <div class="card">
+    <h2>Materialliste (lokal)</h2>
+    <p style="margin-top:0;color:var(--muted);font-size:15px">Eine Zeile pro Artikel: <code>Kategorie; Name; Einheit</code>. Wird die Liste aus der Google-Tabelle geladen, wird sie hier überschrieben.</p>
+    <textarea id="setMat" style="min-height:260px;font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="saveMat">Liste übernehmen</button></div>
+  </div>
+</section>
+</main>
+
+<div class="bar noprint">
+  <button class="btn" id="btnNew">Neuer Einsatz</button>
+  <button class="btn" id="btnPrint">Drucken/PDF</button>
+  <button class="btn ok" id="btnFinish">Abschließen &amp; senden</button>
+</div>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+'use strict';
+/* ---------- Speicher ---------- */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast('Speichern fehlgeschlagen: ' + e.message); } }
+};
+// Bestandsliste HvO vom 16.09.2026: [Kategorie, Name, Einheit, Bestand]
+const MAT_VERSION = 2;
+const DEFAULT_MAT_RAW = [
+  ['Sauerstoff & Beatmung','O2-Maske Erwachsene','Stk',4],
+  ['Sauerstoff & Beatmung','O2-Maske Kinder','Stk',1],
+  ['Sauerstoff & Beatmung','O2-Brille Erwachsene','Stk',10],
+  ['Sauerstoff & Beatmung','Beatmungsbeutel Erwachsene','Stk',2],
+  ['Sauerstoff & Beatmung','Beatmungsbeutel Kinder','Stk',2],
+  ['Sauerstoff & Beatmung','Beatmungsmaske Gr. S','Stk',3],
+  ['Sauerstoff & Beatmung','Beatmungsmaske Gr. M','Stk',2],
+  ['Sauerstoff & Beatmung','Bakterienfilter','Stk',5],
+  ['Sauerstoff & Beatmung','Hyperventilationsmaske','Stk',4],
+  ['Atemweg','Guedeltubus Gr. 000','Stk',3],
+  ['Atemweg','Guedeltubus Gr. 00','Stk',3],
+  ['Atemweg','Guedeltubus Gr. 0','Stk',3],
+  ['Atemweg','Guedeltubus Gr. 1','Stk',2],
+  ['Atemweg','Guedeltubus Gr. 2','Stk',2],
+  ['Atemweg','Guedeltubus Gr. 3','Stk',3],
+  ['Atemweg','Guedeltubus Gr. 4','Stk',2],
+  ['Atemweg','Guedeltubus Gr. 5','Stk',3],
+  ['Atemweg','i-gel Gr. 3','Stk',2],
+  ['Atemweg','i-gel Gr. 4','Stk',3],
+  ['Atemweg','i-gel Gr. 5','Stk',1],
+  ['Atemweg','Thomas Tube Holder','Stk',1],
+  ['Zugang & Infusion','Venenzugang 14G','Stk',2],
+  ['Zugang & Infusion','Venenzugang 16G','Stk',2],
+  ['Zugang & Infusion','Venenzugang 18G','Stk',2],
+  ['Zugang & Infusion','Venenzugang 20G','Stk',2],
+  ['Zugang & Infusion','Venenzugang 22G','Stk',2],
+  ['Zugang & Infusion','Venenzugang 24G','Stk',2],
+  ['Zugang & Infusion','Zugangspflaster','Stk',100],
+  ['Zugang & Infusion','Ringer-Lösung','Stk',4],
+  ['Zugang & Infusion','Infusionsbesteck','Stk',4],
+  ['Zugang & Infusion','Dreiwegehahn','Stk',4],
+  ['Verband & Wunde','Verbandpäckchen klein','Stk',21],
+  ['Verband & Wunde','Verbandpäckchen groß','Stk',17],
+  ['Verband & Wunde','Verbandtuch','Stk',12],
+  ['Verband & Wunde','Dreiecktuch','Stk',6],
+  ['Verband & Wunde','Kompressen groß','Stk',15],
+  ['Verband & Wunde','Fixierbinde klein','Stk',27],
+  ['Verband & Wunde','Fixierbinde groß','Stk',26],
+  ['Verband & Wunde','Leukoplast','Rolle',3],
+  ['Verband & Wunde','Tupferrolle','Rolle',3],
+  ['Verband & Wunde','SAM Splint','Stk',3],
+  ['Verband & Wunde','Coolpack','Stk',11],
+  ['Verband & Wunde','Rettungsdecke','Stk',6],
+  ['Diagnostik','BZ-Messstreifen','Stk',50],
+  ['Diagnostik','Fieberthermometer-Kappen','Stk',200],
+  ['AED','AED-Pads Stryker','Paar',2],
+  ['Hygiene','Handschuhe S','Box',1],
+  ['Hygiene','Handschuhe M','Box',3],
+  ['Hygiene','Handschuhe L','Box',1],
+  ['Hygiene','Abwurfbehälter','Stk',1],
+  ['Sonstiges','Sick-Sac','Stk',5],
+  ['Sonstiges','Teddy','Stk',2],
+];
+const DEFAULT_MAT = DEFAULT_MAT_RAW.map(([cat,name,unit]) => ({cat,name,unit}));
+const DEFAULT_STOCK = Object.fromEntries(DEFAULT_MAT_RAW.map(([,name,,bestand]) => [name, {bestand, min:''}]));
+
+let settings = LS.get('hvo.settings', {unit:'', url:'', secret:'', helfer:''});
+let materials = LS.get('hvo.materials', DEFAULT_MAT);
+let stock = LS.get('hvo.stock', DEFAULT_STOCK);  // Name -> {bestand, min}
+// Alte Beispiel-Liste auf Geräten durch die echte Bestandsliste ersetzen (einmalig)
+if(LS.get('hvo.matVersion', 1) < MAT_VERSION){
+  materials = DEFAULT_MAT; stock = DEFAULT_STOCK;
+  LS.set('hvo.materials', materials); LS.set('hvo.stock', stock); LS.set('hvo.matVersion', MAT_VERSION);
+}
+let queue = LS.get('hvo.queue', []);          // Berichte, die noch gesendet werden müssen
+let archive = LS.get('hvo.archive', []);
+let doc = LS.get('hvo.current', null) || newDoc();
+
+function uid(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8); }
+function today(){ const d = new Date(); return d.toISOString().slice(0,10); }
+function nowTime(){ const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function newDoc(){
+  return { id: uid(), created: new Date().toISOString(),
+    einsatz:{datum: today()}, zeiten:{}, team:{}, patient:{befund:[], massnahmen:[]},
+    vitals:[], material:{}, uebergabe:{}, signature:'' };
+}
+function save(){ LS.set('hvo.current', doc); }
+function getPath(o, p){ return p.split('.').reduce((a,k)=> a == null ? undefined : a[k], o); }
+function setPath(o, p, v){ const ks = p.split('.'); let a = o; ks.slice(0,-1).forEach(k=>{ if(typeof a[k] !== 'object' || a[k] === null) a[k] = {}; a = a[k]; }); a[ks.at(-1)] = v; }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 3200); }
+
+/* ---------- Tabs ---------- */
+document.getElementById('tabs').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.tab === 'setup' && !(await unlockSettings())) return;
+  if(b.dataset.tab !== 'setup') settingsUnlocked = false; // beim Verlassen wieder sperren
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + b.dataset.tab));
+  if(b.dataset.tab === 'abschluss') renderSummary();
+  if(b.dataset.tab === 'archiv') renderArchive();
+  if(b.dataset.tab === 'setup') renderSettings();
+  window.scrollTo(0,0);
+});
+
+/* ---------- Formularbindung ---------- */
+const DEFAULT_HELFER = ['Alexander Schwarz','Alexander Stahl','Konstantin Hirt','Louis Karbacher','Linda Beck','Markus Beck',
+  'Julian Stahl','Jonas Schug','Sebastian Hirt','Bianca Bäuerlein','Katharina Weinbeer','Sabine Meier'];
+function helperList(){
+  const src = String(settings.helfer || '').trim() ? settings.helfer : DEFAULT_HELFER.join('\n');
+  const names = src.split(/[\n,;]/).map(s => s.trim()).filter(Boolean);
+  return [...new Set(names)].sort((a,b) => a.localeCompare(b, 'de'));
+}
+/* Menü komplett sichtbar machen: Seite so weit hochschieben, dass es zwischen Kopfzeile und unterer Knopfleiste passt */
+function fitPicker(el, pop){
+  const main = document.querySelector('main'), list = pop.querySelector('.picker-list');
+  list.style.maxHeight = '';
+  const top = document.querySelector('nav').getBoundingClientRect().bottom + 8;
+  const bottom = window.innerHeight - document.querySelector('.bar').getBoundingClientRect().height - 12;
+  const h = pop.offsetHeight;
+  main.style.paddingBottom = (h + 160) + 'px';          // genug Platz zum Hochschieben, auch ganz unten auf der Seite
+  const r = el.getBoundingClientRect();
+  const over = r.bottom + 4 + h - bottom;
+  if(over > 0) window.scrollBy(0, Math.min(over, Math.max(0, r.top - top)));
+  // Passt es immer noch nicht (sehr kleiner Bildschirm): Liste verkürzen, dann scrollt nur die Liste
+  const rest = pop.getBoundingClientRect().bottom - bottom;
+  if(rest > 0) list.style.maxHeight = Math.max(150, list.offsetHeight - rest) + 'px';
+}
+function unfitPicker(){ document.querySelector('main').style.paddingBottom = ''; }
+
+/* Eigenes Aufklapp-Menü: öffnet immer nach unten, mit Suchfeld */
+function makePicker(el, o){
+  el.innerHTML = `<button type="button" class="picker-btn"><span class="picker-val"></span><span aria-hidden="true">▼</span></button>
+    <div class="picker-pop" hidden>
+      <input type="search" class="picker-search" placeholder="${o.allowCustom ? 'Suchen oder eigenen Text eingeben …' : 'Suchen …'}" autocomplete="off">
+      <div class="picker-list"></div>
+      ${o.multi ? '<button type="button" class="btn primary picker-done">Fertig</button>' : ''}
+    </div>`;
+  const btn = el.querySelector('.picker-btn'), pop = el.querySelector('.picker-pop'),
+        search = el.querySelector('.picker-search'), listEl = el.querySelector('.picker-list');
+  const sel = () => o.multi ? (o.get() || []) : (o.get() ? [o.get()] : []);
+  function label(){
+    const s = sel();
+    el.querySelector('.picker-val').innerHTML = s.length ? esc(s.join(', ')) : `<span class="ph">${esc(o.placeholder)}</span>`;
+  }
+  function list(){
+    const q = search.value.trim().toLowerCase(), s = sel();
+    const names = o.items().filter(n => !q || n.toLowerCase().includes(q));
+    const raw = search.value.trim();
+    const custom = o.allowCustom && raw && !o.items().some(n => n.toLowerCase() === q)
+      ? `<button type="button" class="picker-opt" data-v="${esc(raw)}"><span class="tick">+</span>„${esc(raw)}“ übernehmen</button>` : '';
+    listEl.innerHTML = custom + (names.length
+      ? names.map(n => `<button type="button" class="picker-opt ${s.includes(n) ? 'on' : ''}" data-v="${esc(n)}"><span class="tick">${s.includes(n) ? '✓' : ''}</span>${esc(n)}</button>`).join('')
+      : (custom ? '' : `<p class="ph" style="padding:10px;margin:0">${esc(o.empty || 'Keine Treffer.')}</p>`));
+  }
+  function open(){
+    document.querySelectorAll('.picker-pop').forEach(p => { if(p !== pop) p.hidden = true; });
+    search.value = ''; list(); pop.hidden = false;
+    // Lange Listen: breites, zweispaltiges Menü, das nie über den Bildschirmrand ragt
+    const wide = o.items().length >= 8;
+    pop.classList.toggle('wide', wide);
+    pop.style.left = '0'; pop.style.right = 'auto'; pop.style.width = '';
+    const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    const w = wide ? Math.min(560, vw - 32) : Math.max(r.width, Math.min(260, vw - 32));
+    pop.style.width = w + 'px';
+    pop.style.left = Math.min(0, vw - 16 - (r.left + w)) + 'px';
+    fitPicker(el, pop);
+  }
+  const close = () => { pop.hidden = true; unfitPicker(); };
+  btn.onclick = () => pop.hidden ? open() : close();
+  if(!o.allowCustom && o.items().length < 8) search.hidden = true; // kurze Listen brauchen keine Suche
+  search.oninput = list;
+  // Enter im Suchfeld übernimmt eigenen Text bzw. den ersten Treffer
+  search.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); listEl.querySelector('.picker-opt')?.click(); } };
+  listEl.onclick = e => {
+    const b = e.target.closest('.picker-opt'); if(!b) return;
+    const v = b.dataset.v;
+    if(o.multi){ const s = sel(); o.set(s.includes(v) ? s.filter(x => x !== v) : [...s, v]); list(); }
+    else { o.set(o.get() === v ? '' : v); close(); }
+    label();
+  };
+  if(o.multi) el.querySelector('.picker-done').onclick = close;
+  label();
+  return { refresh(){ label(); if(!pop.hidden) list(); } };
+}
+document.addEventListener('pointerdown', e => {
+  let closed = false;
+  document.querySelectorAll('.picker').forEach(p => {
+    const pop = p.querySelector('.picker-pop');
+    if(!p.contains(e.target) && !pop.hidden){ pop.hidden = true; closed = true; }
+  });
+  if(closed && !document.querySelector('.picker-pop:not([hidden])')) unfitPicker();
+});
+
+const STICHWORTE = ['Bewusstlosigkeit','Reanimation','Atemnot','Brustschmerz','Schlaganfall','Sturz / Trauma',
+  'Krampfanfall','Hypoglykämie','Blutung','Allergische Reaktion','Kindernotfall','Sonstiges'];
+const pickStichwort = makePicker(document.getElementById('pickStichwort'), {
+  placeholder: '– auswählen –', allowCustom: true,
+  items: () => { const cur = doc.einsatz.stichwort; return cur && !STICHWORTE.includes(cur) ? [cur, ...STICHWORTE] : STICHWORTE; },
+  get: () => doc.einsatz.stichwort || '',
+  set: v => { doc.einsatz.stichwort = v; save(); }
+});
+const pickFuehrer = makePicker(document.getElementById('pickFuehrer'), {
+  placeholder: '– auswählen –', empty: 'Keine Treffer. Helfer im Admin-Bereich 🔒 pflegen.',
+  items: () => { const cur = doc.team.fuehrer; const l = helperList(); return cur && !l.includes(cur) ? [cur, ...l] : l; },
+  get: () => doc.team.fuehrer || '',
+  set: v => { doc.team.fuehrer = v; doc.team.helfer = (doc.team.helfer || []).filter(n => n !== v); save(); pickHelfer.refresh(); }
+});
+const pickHelfer = makePicker(document.getElementById('pickHelfer'), {
+  multi: true, placeholder: '– auswählen –', empty: 'Keine Treffer. Helfer im Admin-Bereich 🔒 pflegen.',
+  items: () => { const ch = doc.team.helfer || []; return [...helperList(), ...ch.filter(n => !helperList().includes(n))].filter(n => n !== doc.team.fuehrer); },
+  get: () => doc.team.helfer || [],
+  set: v => { doc.team.helfer = v; save(); }
+});
+// Alle übrigen Auswahlfelder (<select data-k>) in dasselbe Menü umwandeln → einheitliches Aussehen
+const simplePickers = [...document.querySelectorAll('select[data-k]')].map(s => {
+  const key = s.dataset.k, opts = [...s.options].map(o => o.textContent.trim()).filter(Boolean);
+  const div = document.createElement('div'); div.className = 'picker'; s.replaceWith(div);
+  return makePicker(div, {
+    placeholder: '– auswählen –', items: () => opts,
+    get: () => getPath(doc, key) || '', set: v => { setPath(doc, key, v); save(); }
+  });
+});
+function renderHelfer(){ [pickStichwort, pickFuehrer, pickHelfer, ...simplePickers].forEach(p => p.refresh()); }
+
+function bindForm(){
+  renderHelfer();
+  document.querySelectorAll('[data-k]').forEach(el => {
+    el.value = getPath(doc, el.dataset.k) ?? '';
+    el.oninput = () => { setPath(doc, el.dataset.k, el.value); save(); };
+  });
+  document.querySelectorAll('[data-group]').forEach(g => {
+    const arr = getPath(doc, g.dataset.group) || [];
+    g.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      cb.checked = arr.includes(cb.value);
+      cb.onchange = () => {
+        setPath(doc, g.dataset.group, [...g.querySelectorAll('input:checked')].map(x => x.value)); save();
+      };
+    });
+  });
+  renderVitals(); renderMaterials(); initSig();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-now]'); if(!b) return;
+  const input = document.querySelector(`[data-k="${b.dataset.now}"]`);
+  input.value = nowTime(); setPath(doc, b.dataset.now, input.value); save();
+});
+
+/* ---------- Vitalwerte ---------- */
+const VF = ['zeit','rr','hf','spo2','af','bz','gcs','temp','schmerz'];
+function renderVitals(){
+  const tb = document.getElementById('vitalsBody');
+  if(!doc.vitals.length) doc.vitals.push({zeit: ''});
+  const L = {rr:'RR sys/dia', hf:'HF /min', spo2:'SpO₂ %', af:'AF /min', bz:'BZ mg/dl', gcs:'GCS', temp:'Temp °C', schmerz:'Schmerz 0–10'};
+  const inp = (i, f, v, extra) => `<input data-vi="${i}" data-vf="${f}" value="${esc(v[f])}" ${extra}>`;
+  tb.innerHTML = doc.vitals.map((v,i) => `<div class="vital">
+    <div class="vital-head"><b>Messung ${i+1}</b>
+      <div class="timefield">${inp(i,'zeit',v,'type="time"')}<button class="btn small" data-vnow="${i}">Jetzt</button></div>
+      <button class="btn small" data-vdel="${i}" aria-label="Messung löschen">✕</button></div>
+    <div class="vital-grid">${VF.slice(1).map(f => `<div><label>${L[f]}</label>${inp(i, f, v, f==='rr' ? 'inputmode="numeric" placeholder="120/80"' : 'inputmode="decimal"')}</div>`).join('')}</div>
+  </div>`).join('');
+}
+document.getElementById('vitalsBody').addEventListener('input', e => {
+  const t = e.target; if(t.dataset.vi == null) return;
+  doc.vitals[+t.dataset.vi][t.dataset.vf] = t.value; save();
+});
+document.getElementById('vitalsBody').addEventListener('click', e => {
+  const n = e.target.closest('[data-vnow]');
+  if(n){ doc.vitals[+n.dataset.vnow].zeit = nowTime(); save(); renderVitals(); return; }
+  const b = e.target.closest('[data-vdel]'); if(!b) return;
+  doc.vitals.splice(+b.dataset.vdel, 1); save(); renderVitals();
+});
+document.getElementById('addVital').onclick = () => { doc.vitals.push({zeit: nowTime()}); save(); renderVitals(); };
+
+/* ---------- Material ---------- */
+function renderMaterials(){
+  const q = document.getElementById('matSearch').value.trim().toLowerCase();
+  const list = materials.filter(m => !q || m.name.toLowerCase().includes(q) || m.cat.toLowerCase().includes(q));
+  const cats = [...new Set(list.map(m => m.cat))];
+  document.getElementById('matList').innerHTML = cats.map(c => `<div class="mat-cat">${esc(c)}</div>` +
+    list.filter(m => m.cat === c).map(m => {
+      const n = doc.material[m.name] || 0, s = stock[m.name];
+      let info = esc(m.unit);
+      let low = false;
+      if(s && s.bestand !== '' && s.bestand != null){
+        const rest = Number(s.bestand) - n; low = s.min !== '' && s.min != null && rest <= Number(s.min);
+        info += ` · Bestand ${rest}`;
+      }
+      return `<div class="mat ${n?'used':''}"><div class="name">${esc(m.name)}<small class="${low?'low':''}">${info}${low?' · nachbestellen':''}</small></div>
+        <div class="stepper"><button data-m="${esc(m.name)}" data-d="-1" aria-label="weniger">−</button><output>${n}</output><button class="plus" data-m="${esc(m.name)}" data-d="1" aria-label="mehr">+</button></div></div>`;
+    }).join('')).join('') || '<p style="color:var(--muted)">Kein Material gefunden.</p>';
+}
+document.getElementById('matSearch').oninput = renderMaterials;
+document.getElementById('matList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-m]'); if(!b) return;
+  const k = b.dataset.m, n = Math.max(0, (doc.material[k] || 0) + Number(b.dataset.d));
+  if(n) doc.material[k] = n; else delete doc.material[k];
+  save(); renderMaterials();
+});
+
+/* ---------- Unterschrift ---------- */
+let sigReady = false;
+function initSig(){
+  const c = document.getElementById('sig'), ctx = c.getContext('2d');
+  function size(){
+    const r = c.getBoundingClientRect(); if(!r.width) return;
+    c.width = r.width * devicePixelRatio; c.height = r.height * devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.strokeStyle = '#111';
+    if(doc.signature){ const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, r.width, r.height); img.src = doc.signature; }
+  }
+  size();
+  if(sigReady){ return; }
+  sigReady = true;
+  new ResizeObserver(size).observe(c);
+  let drawing = false;
+  const pos = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', e => { drawing = true; c.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pos(e)); });
+  c.addEventListener('pointermove', e => { if(!drawing) return; ctx.lineTo(...pos(e)); ctx.stroke(); });
+  const end = () => { if(!drawing) return; drawing = false; doc.signature = c.toDataURL('image/png'); save(); };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  document.getElementById('sigClear').onclick = () => { ctx.clearRect(0,0,c.width,c.height); doc.signature = ''; save(); };
+}
+
+/* ---------- Bericht ---------- */
+function materialUsed(d){
+  return Object.entries(d.material).map(([name, menge]) => {
+    const m = materials.find(x => x.name === name) || {unit:'Stk', cat:''};
+    return {name, menge, einheit: m.unit, kategorie: m.cat};
+  });
+}
+function reportText(d){
+  const L = [], z = d.zeiten, e = d.einsatz, p = d.patient;
+  L.push(`EINSATZBERICHT ${settings.unit || 'HvO'}`);
+  L.push(`Einsatz-Nr.: ${e.nr || '–'}   Datum: ${e.datum || '–'}`);
+  L.push(`Stichwort: ${e.stichwort || '–'}   Alarmiert durch: ${e.alarmiert || '–'}`);
+  L.push(`Einsatzort: ${[e.strasse, e.ort].filter(Boolean).join(', ') || '–'}`);
+  L.push('');
+  L.push(`ZEITEN  Alarm ${z.alarm||'–'} | Ab ${z.ab||'–'} | An ${z.an||'–'} | RTW ${z.rtw||'–'} | NEF ${z.nef||'–'} | Ende ${z.ende||'–'}`);
+  L.push(`TEAM    Einsatzführer/in: ${d.team.fuehrer || '–'}  (${d.team.fahrzeug || 'Fahrzeug –'})`);
+  L.push(`        Helfer/innen: ${[...(d.team.helfer || []), d.team.weitere].filter(Boolean).join(', ') || '–'}`);
+  L.push('');
+  L.push(`PATIENT ${p.alter ? p.alter + ' J.' : 'Alter –'}, ${p.geschlecht || '–'}, ${p.bewusstsein || 'Bewusstsein –'}`);
+  L.push(`Befund: ${(p.befund||[]).join(', ') || '–'}`);
+  const vit = d.vitals.filter(v => VF.slice(1).some(f => v[f]));
+  if(vit.length){
+    L.push('Vitalwerte:');
+    vit.forEach(v => L.push(`  ${v.zeit||'--:--'}  RR ${v.rr||'–'}  HF ${v.hf||'–'}  SpO2 ${v.spo2||'–'}  AF ${v.af||'–'}  BZ ${v.bz||'–'}  GCS ${v.gcs||'–'}  T ${v.temp||'–'}  Schmerz ${v.schmerz||'–'}`));
+  }
+  L.push(`Maßnahmen: ${(p.massnahmen||[]).join(', ') || '–'}${p.o2 ? ` | O2 ${p.o2} l/min` : ''}${p.schocks ? ` | Schocks ${p.schocks}` : ''}`);
+  if(p.notizen) { L.push('Verlauf:'); L.push(p.notizen); }
+  L.push('');
+  L.push(`ÜBERGABE ${d.uebergabe.an || '–'}${d.uebergabe.rufname ? ' (' + d.uebergabe.rufname + ')' : ''}${d.uebergabe.klinik ? ' → ' + d.uebergabe.klinik : ''}`);
+  L.push('');
+  const mu = materialUsed(d);
+  L.push('MATERIALVERBRAUCH');
+  if(mu.length) mu.forEach(m => L.push(`  ${String(m.menge).padStart(3)} ${m.einheit.padEnd(4)} ${m.name}`)); else L.push('  kein Material verbraucht');
+  return L.join('\n');
+}
+function checks(d){
+  const w = [];
+  if(!d.einsatz.nr && !d.einsatz.strasse) w.push('Einsatznummer oder Einsatzort fehlt');
+  if(!d.zeiten.alarm) w.push('Alarmierungszeit fehlt');
+  if(!d.zeiten.ende) w.push('Einsatzende fehlt (wird beim Abschließen auf jetzt gesetzt)');
+  if(!d.team.fuehrer) w.push('Einsatzführer/in fehlt');
+  if(!d.uebergabe.an) w.push('Übergabe nicht angegeben');
+  return w;
+}
+function renderSummary(){
+  const w = checks(doc);
+  document.getElementById('checks').innerHTML = w.length
+    ? `<div class="note warn">${w.map(esc).join('<br>')}</div>` : `<div class="note ok">Alles ausgefüllt.</div>`;
+  document.getElementById('summary').textContent = reportText(doc);
+}
+
+/* ---------- Senden & Warteschlange ---------- */
+function payload(d){
+  return { secret: settings.secret, id: d.id, unit: settings.unit, created: d.created, finished: new Date().toISOString(),
+    einsatz: d.einsatz, zeiten: d.zeiten, team: d.team, patient: d.patient, vitals: d.vitals,
+    uebergabe: d.uebergabe, material: materialUsed(d), signature: d.signature, text: reportText(d) };
+}
+async function sendOne(p){
+  if(!settings.url) throw new Error('Keine Apps-Script-URL eingestellt');
+  // text/plain vermeidet den CORS-Preflight, den Apps Script nicht beantwortet
+  const r = await fetch(settings.url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(p), redirect:'follow' });
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.error || 'Serverfehler');
+  return j;
+}
+let flushing = false;
+async function flushQueue(manual){
+  if(flushing || !queue.length) { updateBadge(); return; }
+  if(!navigator.onLine){ if(manual) toast('Kein Netz – wird automatisch gesendet, sobald Verbindung besteht.'); return; }
+  flushing = true;
+  let sent = 0, lastErr = '';
+  for(const p of [...queue]){
+    try{
+      const res = await sendOne(p);
+      queue = queue.filter(x => x.id !== p.id); LS.set('hvo.queue', queue);
+      const a = archive.find(x => x.id === p.id); if(a){ a.status = 'sent'; a.sentAt = new Date().toISOString(); }
+      if(res.stock) mergeStock(res.stock);
+      sent++;
+    }catch(err){ lastErr = err.message; break; }
+  }
+  LS.set('hvo.archive', archive);
+  flushing = false; updateBadge(); renderArchive();
+  if(sent) toast(`${sent} Bericht${sent>1?'e':''} gesendet ✓`);
+  else if(lastErr && manual) toast('Senden fehlgeschlagen: ' + lastErr);
+}
+function mergeStock(list){
+  list.forEach(s => { stock[s.name] = {bestand: s.bestand, min: s.min}; });
+  LS.set('hvo.stock', stock); renderMaterials();
+}
+function updateBadge(){
+  const b = document.getElementById('queueBadge');
+  b.style.display = queue.length ? 'inline-block' : 'none';
+  b.textContent = `${queue.length} nicht gesendet`;
+}
+document.getElementById('queueBadge').onclick = () => flushQueue(true);
+function netState(){ const el = document.getElementById('netState'); el.textContent = navigator.onLine ? 'online' : 'offline'; if(navigator.onLine) flushQueue(); }
+addEventListener('online', netState); addEventListener('offline', netState);
+setInterval(() => flushQueue(), 60000);
+
+document.getElementById('btnFinish').onclick = async () => {
+  const w = checks(doc).filter(x => !x.startsWith('Einsatzende'));
+  if(w.length && !confirm('Es fehlen Angaben:\n- ' + w.join('\n- ') + '\n\nTrotzdem abschließen?')) return;
+  if(!doc.zeiten.ende){ doc.zeiten.ende = nowTime(); }
+  if(!confirm('Einsatz abschließen und Bericht senden?\nDanach ist der Bericht nicht mehr bearbeitbar.')) return;
+  const p = payload(doc);
+  queue.push(p); LS.set('hvo.queue', queue);
+  archive.unshift({ id: doc.id, status:'queued', finished: p.finished, nr: doc.einsatz.nr, stichwort: doc.einsatz.stichwort, text: p.text });
+  archive = archive.slice(0, 50); LS.set('hvo.archive', archive);
+  doc = newDoc(); save(); bindForm();
+  document.querySelector('#tabs button[data-tab="einsatz"]').click();
+  toast('Abgeschlossen – wird gesendet …');
+  await flushQueue(true);
+};
+document.getElementById('btnNew').onclick = () => {
+  if(!confirm('Aktuellen Entwurf verwerfen und neuen Einsatz beginnen?')) return;
+  doc = newDoc(); save(); bindForm(); document.querySelector('#tabs button[data-tab="einsatz"]').click();
+};
+document.getElementById('btnPrint').onclick = () => printText(reportText(doc), doc.signature);
+function printText(text, sig){
+  document.getElementById('printArea').innerHTML = `<pre style="font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap">${esc(text)}</pre>` +
+    (sig ? `<p>Unterschrift:</p><img src="${sig}" style="max-width:320px">` : '');
+  print();
+}
+
+/* ---------- Archiv ---------- */
+function renderArchive(){
+  const el = document.getElementById('archiveList');
+  if(!archive.length){ el.innerHTML = '<p style="color:var(--muted)">Noch keine abgeschlossenen Einsätze.</p>'; return; }
+  el.innerHTML = archive.map((a,i) => `<div class="archive-item"><div><b>${esc(a.nr || 'ohne Nr.')}</b> · ${esc(a.stichwort || '')}<br>
+    <small style="color:var(--muted)">${new Date(a.finished).toLocaleString('de-DE')}</small></div>
+    <div class="row"><span class="tag ${a.status}">${a.status === 'sent' ? 'gesendet' : 'wartet'}</span>
+    <button class="btn small" data-ai="${i}">Anzeigen</button></div></div>`).join('');
+}
+document.getElementById('archiveList').addEventListener('click', e => {
+  const b = e.target.closest('[data-ai]'); if(!b) return;
+  printText(archive[+b.dataset.ai].text, '');
+});
+
+/* ---------- Einstellungen (PIN-geschützt) ---------- */
+let settingsUnlocked = false;
+async function hashPin(pin){
+  const data = new TextEncoder().encode('hvo-pin:' + pin);
+  if(crypto.subtle){
+    const h = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2,'0')).join('');
+  }
+  let h = 5381; data.forEach(c => { h = ((h << 5) + h + c) >>> 0; }); return 'f' + h.toString(16);
+}
+async function unlockSettings(){
+  if(settingsUnlocked) return true;
+  const stored = LS.get('hvo.pin', '');
+  if(!stored){
+    const p1 = prompt('Admin-PIN festlegen (mind. 4 Ziffern).\nNur wer die PIN kennt, kann die Einstellungen öffnen.');
+    if(!p1) return false;
+    if(p1.length < 4){ toast('PIN zu kurz'); return false; }
+    if(prompt('PIN wiederholen') !== p1){ toast('PINs stimmen nicht überein'); return false; }
+    LS.set('hvo.pin', await hashPin(p1)); toast('PIN gespeichert');
+    return settingsUnlocked = true;
+  }
+  const p = prompt('Admin-PIN eingeben');
+  if(p == null) return false;
+  // Notfall: PIN vergessen → geheimer Schlüssel aus dem Apps Script entsperrt ebenfalls
+  if(await hashPin(p) === stored || (settings.secret && p === settings.secret)) return settingsUnlocked = true;
+  toast('Falsche PIN'); return false;
+}
+// App in den Hintergrund → Einstellungen schließen und sperren
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden && settingsUnlocked){
+    settingsUnlocked = false;
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === 'einsatz'));
+    document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-einsatz'));
+  }
+});
+document.getElementById('changePin').onclick = async () => {
+  const p1 = prompt('Neue Admin-PIN (mind. 4 Ziffern)'); if(!p1) return;
+  if(p1.length < 4) return toast('PIN zu kurz');
+  if(prompt('PIN wiederholen') !== p1) return toast('PINs stimmen nicht überein');
+  LS.set('hvo.pin', await hashPin(p1)); toast('PIN geändert');
+};
+function renderSettings(){
+  setUnit.value = settings.unit; setUrl.value = settings.url; setSecret.value = settings.secret; setHelfer.value = helperList().join('\n');
+  setMat.value = materials.map(m => `${m.cat}; ${m.name}; ${m.unit}`).join('\n');
+}
+function applySettings(){
+  document.getElementById('unitTitle').textContent = (settings.unit ? settings.unit + ' · ' : '') + 'Einsatzdokumentation';
+}
+document.getElementById('saveSettings').onclick = () => {
+  settings = { ...settings, unit: setUnit.value.trim(), url: setUrl.value.trim(), secret: setSecret.value.trim() };
+  LS.set('hvo.settings', settings); applySettings(); toast('Gespeichert'); flushQueue();
+};
+document.getElementById('saveHelfer').onclick = () => {
+  settings.helfer = setHelfer.value; LS.set('hvo.settings', settings);
+  bindForm(); setHelfer.value = helperList().join('\n');
+  toast(`${helperList().length} Helfer/innen übernommen`);
+};
+document.getElementById('saveMat').onclick = () => {
+  const list = setMat.value.split('\n').map(l => l.split(';').map(s => s.trim())).filter(a => a[1])
+    .map(([cat,name,unit]) => ({cat: cat || 'Sonstiges', name, unit: unit || 'Stk'}));
+  if(!list.length) return toast('Liste ist leer');
+  materials = list; LS.set('hvo.materials', materials); renderMaterials(); toast(`${list.length} Artikel übernommen`);
+};
+document.getElementById('loadMat').onclick = async () => {
+  if(!settings.url) return toast('Erst Apps-Script-URL speichern');
+  try{
+    const r = await fetch(settings.url + '?action=material&secret=' + encodeURIComponent(settings.secret));
+    const j = await r.json(); if(!j.ok) throw new Error(j.error);
+    materials = j.material.map(m => ({cat: m.kategorie || 'Sonstiges', name: m.name, unit: m.einheit || 'Stk'}));
+    LS.set('hvo.materials', materials); mergeStock(j.material);
+    let msg = `${materials.length} Artikel`;
+    if(Array.isArray(j.helfer) && j.helfer.length){
+      settings.helfer = j.helfer.join('\n'); LS.set('hvo.settings', settings); bindForm();
+      msg += ` und ${j.helfer.length} Helfer/innen`;
+    }
+    renderSettings(); toast(msg + ' geladen');
+  }catch(err){ toast('Laden fehlgeschlagen: ' + err.message); }
+};
+document.getElementById('testSend').onclick = async () => {
+  try{ await sendOne({ secret: settings.secret, test: true, unit: settings.unit }); toast('Testsendung ok – E-Mail prüfen'); }
+  catch(err){ toast('Test fehlgeschlagen: ' + err.message); }
+};
+
+/* ---------- Start ---------- */
+applySettings(); bindForm(); updateBadge(); netState();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
