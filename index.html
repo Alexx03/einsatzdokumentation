@@ -763,11 +763,36 @@ function renderArchive(){
   el.innerHTML = archive.map((a,i) => `<div class="archive-item"><div><b>${esc(a.nr || 'ohne Nr.')}</b> · ${esc(a.stichwort || '')}<br>
     <small style="color:var(--muted)">${new Date(a.finished).toLocaleString('de-DE')}</small></div>
     <div class="row"><span class="tag ${a.status}">${a.status === 'sent' ? 'gesendet' : 'wartet'}</span>
-    <button class="btn small" data-ai="${i}">Anzeigen</button></div></div>`).join('');
+    <button class="btn small" data-ai="${i}">Anzeigen</button>
+    <button class="btn small" data-adel="${i}" aria-label="Einsatz löschen" title="Löschen (Admin)">🗑</button></div></div>`).join('') +
+    `<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn small" id="archiveClear">Alle gesendeten löschen (Admin)</button></div>`;
 }
-document.getElementById('archiveList').addEventListener('click', e => {
-  const b = e.target.closest('[data-ai]'); if(!b) return;
-  printText(archive[+b.dataset.ai].text, '');
+function removeFromArchive(ids){
+  archive = archive.filter(a => !ids.includes(a.id)); LS.set('hvo.archive', archive);
+  queue = queue.filter(q => !ids.includes(q.id)); LS.set('hvo.queue', queue);
+  updateBadge(); renderArchive();
+}
+document.getElementById('archiveList').addEventListener('click', async e => {
+  const show = e.target.closest('[data-ai]');
+  if(show) return printText(archive[+show.dataset.ai].text, '');
+
+  const del = e.target.closest('[data-adel]');
+  if(del){
+    const a = archive[+del.dataset.adel]; if(!a) return;
+    if(!(await unlockSettings())) return;          // Admin-PIN abfragen
+    const warn = a.status === 'sent' ? '' : '\n\nACHTUNG: Dieser Bericht wurde noch NICHT gesendet und geht damit verloren!';
+    if(!confirm(`Einsatz ${a.nr || 'ohne Nr.'} vom ${new Date(a.finished).toLocaleString('de-DE')} von diesem Gerät löschen?${warn}\n\nE-Mail und Eintrag in der Google-Tabelle bleiben erhalten.`)) return;
+    removeFromArchive([a.id]); toast('Einsatz gelöscht');
+    return;
+  }
+
+  if(e.target.closest('#archiveClear')){
+    const ids = archive.filter(a => a.status === 'sent').map(a => a.id);
+    if(!ids.length) return toast('Keine gesendeten Einsätze vorhanden');
+    if(!(await unlockSettings())) return;
+    if(!confirm(`${ids.length} gesendete Einsätze von diesem Gerät löschen?\nNicht gesendete bleiben erhalten.`)) return;
+    removeFromArchive(ids); toast(`${ids.length} Einsätze gelöscht`);
+  }
 });
 
 /* ---------- Einstellungen (PIN-geschützt) ---------- */
