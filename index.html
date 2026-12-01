@@ -22,6 +22,7 @@
     --accent:#ef5350; --accent-2:#3a1d1f; --ok:#4ade80; --ok-2:#14321f; --warn:#fbbf24; --warn-2:#3a2e10; --input:#11141a; }
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 header{position:sticky;top:0;z-index:10;background:var(--accent);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
 header h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -121,6 +122,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 <main>
 <!-- ============ EINSATZ ============ -->
 <section class="tab active" id="tab-einsatz">
+  <div class="note warn row" id="oldDraft" hidden style="justify-content:space-between">
+    <span id="oldDraftText"></span>
+    <span class="row"><button class="btn small" id="oldDraftToday">Datum auf heute</button><button class="btn small" id="oldDraftNew">Neuer Einsatz</button></span>
+  </div>
   <div class="card">
     <h2>Einsatzdaten</h2>
     <div class="grid">
@@ -382,7 +387,8 @@ let archive = LS.get('hvo.archive', []);
 let doc = LS.get('hvo.current', null) || newDoc();
 
 function uid(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8); }
-function today(){ const d = new Date(); return d.toISOString().slice(0,10); }
+function today(){ // lokales Datum (toISOString wäre UTC → nachts bis 1/2 Uhr falscher Tag)
+  const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function nowTime(){ const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
 function newDoc(){
   return { id: uid(), created: new Date().toISOString(),
@@ -879,7 +885,43 @@ document.getElementById('testSend').onclick = async () => {
 };
 
 /* ---------- Start ---------- */
-applySettings(); bindForm(); updateBadge(); netState();
+/* ---------- Datum aktuell halten ---------- */
+// Leerer Entwurf (nichts eingetragen) → Datum still auf heute setzen.
+// Entwurf mit Daten von einem anderen Tag → Hinweis zeigen, nichts automatisch verwerfen.
+function isEmptyDoc(d){
+  const e = d.einsatz || {}, p = d.patient || {}, t = d.team || {}, u = d.uebergabe || {};
+  const filled = o => Object.values(o || {}).some(x => Array.isArray(x) ? x.length : (x !== '' && x != null));
+  return !e.nr && !e.stichwort && !e.strasse && !e.ort && !e.alarmiert && !filled(d.zeiten) && !filled(t) && !filled(u)
+    && !filled(p) && !Object.keys(d.material || {}).length && !d.signature
+    && !(d.vitals || []).some(v => VF.some(f => v[f]));
+}
+function checkDraftDate(){
+  const heute = today();
+  if(isEmptyDoc(doc)){
+    if(doc.einsatz.datum !== heute){ doc.einsatz.datum = heute; doc.created = new Date().toISOString(); save(); bindForm(); }
+    document.getElementById('oldDraft').hidden = true;
+    return;
+  }
+  const alt = doc.einsatz.datum && doc.einsatz.datum !== heute;
+  document.getElementById('oldDraft').hidden = !alt;
+  if(alt){
+    const [y,m,dd] = doc.einsatz.datum.split('-');
+    document.getElementById('oldDraftText').textContent = `Nicht abgeschlossener Einsatz vom ${dd}.${m}.${y}. Fortsetzen oder neuen Einsatz beginnen?`;
+  }
+}
+document.getElementById('oldDraftToday').onclick = () => {
+  doc.einsatz.datum = today(); save(); bindForm(); checkDraftDate();
+};
+document.getElementById('oldDraftNew').onclick = () => {
+  if(!confirm('Alten Entwurf verwerfen und neuen Einsatz beginnen?')) return;
+  doc = newDoc(); save(); bindForm(); checkDraftDate();
+};
+// iPad-Apps laufen oft im Hintergrund weiter → auch beim Zurückkehren prüfen
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkDraftDate(); });
+// Datum von Hand geändert → Hinweis neu bewerten
+document.querySelector('[data-k="einsatz.datum"]').addEventListener('input', () => setTimeout(checkDraftDate));
+
+applySettings(); bindForm(); updateBadge(); netState(); checkDraftDate();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
