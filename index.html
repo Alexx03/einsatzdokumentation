@@ -391,7 +391,7 @@ if(LS.get('hvo.matVersion', 1) < MAT_VERSION){
 }
 let queue = LS.get('hvo.queue', []);          // Berichte, die noch gesendet werden müssen
 let archive = LS.get('hvo.archive', []);
-const APP_VERSION = '2026-12-01.1'; // bei jeder Änderung hochzählen → im Admin-Bereich sichtbar, ob das iPad die neue Version hat
+const APP_VERSION = '2026-12-01.2'; // bei jeder Änderung hochzählen → im Admin-Bereich sichtbar, ob das iPad die neue Version hat
 document.getElementById('appVersion').textContent = APP_VERSION;
 const DEFAULT_FAHRZEUG = 'Florian Untersteinbach 79/1'; // bei jedem neuen Einsatz vorausgewählt
 let doc = LS.get('hvo.current', null) || newDoc();
@@ -917,9 +917,12 @@ function checkDraftDate(){
   const heute = today();
   if(isEmptyDoc(doc)){
     if(!doc.team.fahrzeug){ doc.team.fahrzeug = DEFAULT_FAHRZEUG; save(); bindForm(); } // auch für schon angelegte leere Entwürfe
-    if(doc.einsatz.datum !== heute){ doc.einsatz.datum = heute; doc.created = new Date().toISOString(); save(); bindForm(); }
-    document.getElementById('oldDraft').hidden = true;
-    return;
+    // Von Hand gesetztes Datum (z. B. Einsatz von gestern nachtragen) nie überschreiben
+    if(!doc.einsatz.datumManuell){
+      if(doc.einsatz.datum !== heute){ doc.einsatz.datum = heute; doc.created = new Date().toISOString(); save(); bindForm(); }
+      document.getElementById('oldDraft').hidden = true;
+      return;
+    }
   }
   const alt = doc.einsatz.datum && doc.einsatz.datum !== heute;
   document.getElementById('oldDraft').hidden = !alt;
@@ -929,7 +932,7 @@ function checkDraftDate(){
   }
 }
 document.getElementById('oldDraftToday').onclick = () => {
-  doc.einsatz.datum = today(); save(); bindForm(); checkDraftDate();
+  doc.einsatz.datum = today(); doc.einsatz.datumManuell = false; save(); bindForm(); checkDraftDate();
 };
 document.getElementById('oldDraftNew').onclick = () => {
   if(!confirm('Alten Entwurf verwerfen und neuen Einsatz beginnen?')) return;
@@ -937,8 +940,12 @@ document.getElementById('oldDraftNew').onclick = () => {
 };
 // iPad-Apps laufen oft im Hintergrund weiter → auch beim Zurückkehren prüfen
 document.addEventListener('visibilitychange', () => { if(!document.hidden) checkDraftDate(); });
-// Datum von Hand geändert → Hinweis neu bewerten
-document.querySelector('[data-k="einsatz.datum"]').addEventListener('input', () => setTimeout(checkDraftDate));
+// Datum von Hand geändert → merken, damit es nicht automatisch zurückgesetzt wird.
+// Der Hinweis wird hier nur ausgeblendet; geprüft wird erst beim nächsten Öffnen der App.
+document.querySelector('[data-k="einsatz.datum"]').addEventListener('input', e => {
+  doc.einsatz.datumManuell = e.target.value !== today(); save();
+  if(e.target.value === today()) document.getElementById('oldDraft').hidden = true;
+});
 
 applySettings(); bindForm(); updateBadge(); netState(); checkDraftDate();
 
