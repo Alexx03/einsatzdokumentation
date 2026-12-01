@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Einsatzdokumentation</title>
 <meta name="theme-color" content="#c62828">
+<script>document.documentElement.classList.add('booting');setTimeout(function(){document.documentElement.classList.remove('booting')},1000);</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,6 +27,9 @@
 /* iPad: keine automatische Schriftvergrößerung, kein Doppeltipp-Zoom, kein seitliches Verrutschen */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 body{overflow-x:clip} /* „clip“ statt „hidden“, sonst bleibt die Kopfzeile nicht oben stehen */
+/* iPad-Homescreen-App: Safari zeigt beim Start kurz ein zu großes Layout, bis die Bildschirmgröße feststeht.
+   Deshalb erst zeigen, wenn die Größe stabil ist (Klasse wird per Script gesetzt und spätestens nach 1 s entfernt). */
+html.booting body{visibility:hidden}
 html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 header{position:sticky;top:0;z-index:10;background:var(--accent);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
 header h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -275,7 +279,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 <!-- ============ SETUP ============ -->
 <section class="tab" id="tab-setup">
   <div class="card">
-    <h2>Einstellungen</h2>
+    <h2>Einstellungen <small style="font-weight:400;color:var(--muted);font-size:13px">· App-Version <span id="appVersion"></span></small></h2>
     <div class="grid">
       <div><label>Name der Gruppe</label><input id="setUnit" placeholder="HvO Musterdorf"></div>
       <div><label>Apps-Script-URL (endet auf /exec)</label><input id="setUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
@@ -387,6 +391,8 @@ if(LS.get('hvo.matVersion', 1) < MAT_VERSION){
 }
 let queue = LS.get('hvo.queue', []);          // Berichte, die noch gesendet werden müssen
 let archive = LS.get('hvo.archive', []);
+const APP_VERSION = '2026-12-01.1'; // bei jeder Änderung hochzählen → im Admin-Bereich sichtbar, ob das iPad die neue Version hat
+document.getElementById('appVersion').textContent = APP_VERSION;
 const DEFAULT_FAHRZEUG = 'Florian Untersteinbach 79/1'; // bei jedem neuen Einsatz vorausgewählt
 let doc = LS.get('hvo.current', null) || newDoc();
 
@@ -935,6 +941,18 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) check
 document.querySelector('[data-k="einsatz.datum"]').addEventListener('input', () => setTimeout(checkDraftDate));
 
 applySettings(); bindForm(); updateBadge(); netState(); checkDraftDate();
+
+// Einblenden, sobald sich die Bildschirmgröße 150 ms lang nicht mehr geändert hat
+(function revealWhenStable(){
+  let last = '', timer;
+  const size = () => `${innerWidth}x${innerHeight}x${window.visualViewport ? visualViewport.scale : 1}`;
+  const check = () => {
+    const now = size();
+    if(now !== last){ last = now; clearTimeout(timer); timer = setTimeout(check, 150); return; }
+    document.documentElement.classList.remove('booting');
+  };
+  setTimeout(check, 50);
+})();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
