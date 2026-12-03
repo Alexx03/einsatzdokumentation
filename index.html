@@ -391,7 +391,7 @@ if(LS.get('hvo.matVersion', 1) < MAT_VERSION){
 }
 let queue = LS.get('hvo.queue', []);          // Berichte, die noch gesendet werden müssen
 let archive = LS.get('hvo.archive', []);
-const APP_VERSION = '2026-12-01.2'; // bei jeder Änderung hochzählen → im Admin-Bereich sichtbar, ob das iPad die neue Version hat
+const APP_VERSION = '2026-12-03.1'; // bei jeder Änderung hochzählen → im Admin-Bereich sichtbar, ob das iPad die neue Version hat
 document.getElementById('appVersion').textContent = APP_VERSION;
 const DEFAULT_FAHRZEUG = 'Florian Untersteinbach 79/1'; // bei jedem neuen Einsatz vorausgewählt
 let doc = LS.get('hvo.current', null) || newDoc();
@@ -426,7 +426,7 @@ document.getElementById('tabs').addEventListener('click', async e => {
 
 /* ---------- Formularbindung ---------- */
 const DEFAULT_HELFER = ['Alexander Schwarz','Alexander Stahl','Konstantin Hirt','Louis Karbacher','Linda Beck','Markus Beck',
-  'Julian Stahl','Jonas Schug','Sebastian Hirt','Bianca Bäuerlein','Katharina Weinbeer','Sabine Meier'];
+  'Julian Stahl','Jonas Schug','Sebastian Hirt','Bianca Bäuerlein','Katharina Weinbeer','Sabine Burger-Meier'];
 function helperList(){
   const src = String(settings.helfer || '').trim() ? settings.helfer : DEFAULT_HELFER.join('\n');
   const names = src.split(/[\n,;]/).map(s => s.trim()).filter(Boolean);
